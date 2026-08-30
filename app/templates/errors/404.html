@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import brand with context %}
+
+{% block title %}Page not found — HappyWater{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block content %}
+<main class="error-shell" id="main-content">
+  <div class="error-shell__brand">{{ brand(url_for('main.index')) }}</div>
+  <section class="error-card" aria-labelledby="error-title">
+    <p class="error-code">404</p>
+    <span class="error-card__mark" aria-hidden="true"></span>
+    <p class="eyebrow">Page not found</p>
+    <h1 id="error-title">This page drifted out of reach.</h1>
+    <p>The link may be outdated, or the page may have moved. The rest of HappyWater is still available.</p>
+    <div class="error-card__actions"><a class="button button--primary" href="{{ url_for('main.index') }}">Return home</a><button class="button button--secondary" type="button" onclick="history.back()">Go back</button></div>
+  </section>
+  <p class="error-shell__footer">Error 404 · No data was changed.</p>
+</main>
+{% endblock %}

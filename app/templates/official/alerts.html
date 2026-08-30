@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import app_sidebar, mobile_app_header, csrf_field, alert_card, empty_state with context %}
+
+{% block title %}Community alerts — HappyWater{% endblock %}
+{% block body_class %}app-page official-app{% endblock %}
+
+{% block content %}
+{% set alert_items = alerts|default([], true) %}
+<div class="app-layout">
+  {{ app_sidebar('official', 'alerts') }}
+  <div class="app-main">
+    {{ mobile_app_header('official') }}
+    <main class="app-content" id="main-content">
+      <header class="page-header">
+        <div><p class="eyebrow">Public communication</p><h1>Community alerts</h1><p>Create timely, plain-language guidance that appears on resident dashboards.</p></div>
+        <span class="count-chip count-chip--large">{{ alert_items|selectattr('active', 'equalto', true)|list|length }} active</span>
+      </header>
+
+      <div class="alerts-layout">
+        <section class="alerts-list" aria-labelledby="active-alert-list-title">
+          <div class="section-block__header"><div><p class="eyebrow">Published notices</p><h2 id="active-alert-list-title">Current and recent alerts</h2></div></div>
+          {% if alert_items %}
+            <div class="alert-management-list">
+              {% for alert in alert_items %}
+              <article class="panel managed-alert{{ ' is-inactive' if not alert.active|default(true) }}">
+                {{ alert_card(alert, compact=true) }}
+                <div class="managed-alert__footer">
+                  <span class="publish-state publish-state--{{ 'active' if alert.active|default(true) else 'inactive' }}"><i aria-hidden="true"></i>{{ 'Active on citizen dashboards' if alert.active|default(true) else 'Inactive' }}</span>
+                  <form method="post" action="{{ url_for('official.toggle_alert', alert_id=alert.id) }}" data-submit-once>
+                    {{ csrf_field() }}
+                    <button class="button button--small button--secondary" type="submit" data-submit-label="Updating…">{{ 'Deactivate' if alert.active|default(true) else 'Reactivate' }}</button>
+                  </form>
+                </div>
+              </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            {{ empty_state('No alerts published', 'Create the first community alert using the form beside this list.') }}
+          {% endif %}
+        </section>
+
+        <aside class="alert-composer">
+          <form class="panel" method="post" action="{{ url_for('official.create_alert') }}" novalidate data-alert-form data-submit-once>
+            {{ csrf_field() }}
+            <p class="eyebrow">New public notice</p>
+            <h2>Create an alert</h2>
+            <p>Residents will see active alerts as soon as they return to their dashboard.</p>
+
+            <div class="field-row">
+              <div class="field-group">
+                <label for="alert_type">Alert type</label>
+                <select id="alert_type" name="alert_type" required data-alert-preview-field>
+                  {% for value in ['Conservation', 'Drought', 'Emergency', 'Weather', 'General'] %}<option value="{{ value }}"{{ ' selected' if request.form.get('alert_type', 'Conservation') == value else '' }}>{{ value }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="severity">Severity</label>
+                <select id="severity" name="severity" required data-alert-preview-field>
+                  {% for value in ['Info', 'Advisory', 'Warning', 'Critical'] %}<option value="{{ value }}"{{ ' selected' if request.form.get('severity', 'Warning') == value else '' }}>{{ value }}</option>{% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="title">Title</label>
+              <input id="title" name="title" type="text" maxlength="90" value="{{ request.form.get('title', '') }}" placeholder="Conservation Level 2" required data-alert-preview-field>
+            </div>
+            <div class="field-group">
+              <label for="message">Message</label>
+              <textarea id="message" name="message" rows="5" maxlength="500" placeholder="Tell residents what is happening and what action they should take." required data-alert-preview-field>{{ request.form.get('message', '') }}</textarea>
+              <div class="field-help-row"><p class="field-help">Keep the guidance direct and actionable.</p><span data-char-count data-for="message">0 / 500</span></div>
+            </div>
+
+            <div class="alert-preview" data-alert-preview aria-label="Citizen dashboard preview">
+              <p class="eyebrow">Citizen preview</p>
+              <div class="alert-preview__card" data-preview-severity="warning">
+                <span aria-hidden="true"></span>
+                <div><small data-alert-preview-type>Conservation</small><strong data-alert-preview-title>Your alert title</strong><p data-alert-preview-message>Your alert message will appear here.</p></div>
+              </div>
+            </div>
+
+            <button class="button button--primary button--full" type="submit" data-submit-label="Publishing alert…">Publish community alert <span aria-hidden="true">→</span></button>
+          </form>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

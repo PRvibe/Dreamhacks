@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import brand, status_badge, progress_meter with context %}
+
+{% block title %}HappyWater — Every Drop. Fairly Managed.{% endblock %}
+{% block body_class %}landing-page{% endblock %}
+
+{% block content %}
+<header class="site-header">
+  <div class="site-header__inner">
+    {{ brand(url_for('main.index')) }}
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="#how-it-works">How it works</a>
+      <a href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="button button--small button--dark" href="{{ url_for('auth.login', role='official') }}">Open demo</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main-content">
+  <section class="hero">
+    <div class="hero__wash" aria-hidden="true"></div>
+    <div class="hero__inner">
+      <div class="hero__copy">
+        <p class="section-kicker"><span></span>Community water intelligence</p>
+        <h1>Every Drop.<br><em>Fairly Managed.</em></h1>
+        <p class="hero__lede">A smarter way for coastal communities to monitor, conserve, and distribute their most critical resource.</p>
+        <div class="hero__actions">
+          <a class="button button--primary" href="{{ url_for('auth.login', role='citizen') }}">View citizen demo <span aria-hidden="true">→</span></a>
+          <a class="button button--secondary" href="{{ url_for('auth.login', role='official') }}">View operations dashboard</a>
+        </div>
+        <div class="hero__proof" aria-label="Platform capabilities">
+          <span><i aria-hidden="true"></i>Resilient demo mode</span>
+          <span><i aria-hidden="true"></i>Transparent priorities</span>
+        </div>
+      </div>
+
+      <div class="hero-console" aria-label="Harbor Point water status preview">
+        <div class="hero-console__topbar">
+          <div>
+            <p class="eyebrow">Harbor Point</p>
+            <h2>Community overview</h2>
+          </div>
+          {{ status_badge('Conservation') }}
+        </div>
+        <div class="hero-console__summary">
+          <div class="supply-ring" style="--ring-value: 46" role="img" aria-label="46 percent community water supply remaining">
+            <span><strong>46%</strong><small>available</small></span>
+          </div>
+          <div class="hero-console__risk">
+            <p class="eyebrow">Risk indicator</p>
+            <strong>Elevated drought conditions</strong>
+            <span>94°F · Very low rainfall</span>
+          </div>
+        </div>
+        <div class="hero-console__sources">
+          <div class="mini-source"><span>North Reservoir <strong>37%</strong></span>{{ progress_meter(37, 'North Reservoir at 37 percent') }}</div>
+          <div class="mini-source"><span>Coastal Aquifer <strong>58%</strong></span>{{ progress_meter(58, 'Coastal Aquifer at 58 percent') }}</div>
+          <div class="mini-source"><span>Emergency Storage <strong>81%</strong></span>{{ progress_meter(81, 'Emergency Storage at 81 percent') }}</div>
+        </div>
+        <div class="hero-console__footer">
+          <span><i aria-hidden="true"></i>System monitoring active</span>
+          <span>Updated moments ago</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="capabilities" id="how-it-works" aria-labelledby="capabilities-title">
+    <div class="section-heading">
+      <p class="section-kicker"><span></span>One connected response</p>
+      <h2 id="capabilities-title">Clarity before a shortage becomes a crisis.</h2>
+      <p>HappyWater brings supply, environmental context, resident needs, and local decisions into one practical view.</p>
+    </div>
+    <div class="capability-grid">
+      <article class="capability-card"><span class="capability-card__number">01</span><h3>Monitor</h3><p>See community water availability and changes across every source.</p></article>
+      <article class="capability-card"><span class="capability-card__number">02</span><h3>Anticipate</h3><p>Connect weather conditions with clear, responsible risk indicators.</p></article>
+      <article class="capability-card"><span class="capability-card__number">03</span><h3>Distribute</h3><p>Review requests using transparent, explainable priority recommendations.</p></article>
+      <article class="capability-card"><span class="capability-card__number">04</span><h3>Respond</h3><p>Protect essential facilities and keep residents informed in emergencies.</p></article>
+    </div>
+  </section>
+
+  <section class="mission-band">
+    <div>
+      <p class="section-kicker section-kicker--light"><span></span>Designed for resilience</p>
+      <h2>Built for communities where every drop matters.</h2>
+    </div>
+    <p>Decision support for the people balancing public needs, changing conditions, and limited freshwater supply.</p>
+    <a class="button button--light" href="{{ url_for('auth.login') }}">Explore HappyWater <span aria-hidden="true">→</span></a>
+  </section>
+</main>
+
+<footer class="site-footer">
+  {{ brand(url_for('main.index')) }}
+  <p>Supporting better local water decisions. Officials retain final decision-making authority.</p>
+  <p>© HappyWater</p>
+</footer>
+{% endblock %}

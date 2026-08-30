@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import app_sidebar, mobile_app_header, csrf_field, priority_badge, request_status_badge with context %}
+
+{% block title %}Review water request — HappyWater{% endblock %}
+{% block body_class %}app-page official-app{% endblock %}
+
+{% block content %}
+{% set item = request_item|default(water_request|default({}, true), true) %}
+{% set request_user = item.user|default({}, true) %}
+{% set rid = item.display_id|default('HW-' ~ '%04d'|format(item.id|default(0))) %}
+{% set factors = item.priority_factors|default(item.factors|default([], true), true) %}
+{% set item_status = item.status|default('Pending', true) %}
+<div class="app-layout">
+  {{ app_sidebar('official', 'requests') }}
+  <div class="app-main">
+    {{ mobile_app_header('official') }}
+    <main class="app-content" id="main-content">
+      <header class="page-header review-header">
+        <div><a class="back-link" href="{{ url_for('official.requests') }}"><span aria-hidden="true">←</span> Request queue</a><p class="eyebrow">Review {{ rid }}</p><h1>{{ request_user.name|default(item.resident_name|default('Resident request', true), true) }}</h1><p>Submitted {{ item.created_display|default(item.created_at|default('recently')) }} · {{ item.urgency|default('Medium', true) }} urgency</p></div>
+        {{ request_status_badge(item_status) }}
+      </header>
+
+      <div class="review-layout">
+        <div class="review-layout__main">
+          <section class="panel request-overview" aria-labelledby="overview-title">
+            <div class="panel__header"><div><p class="eyebrow">Request overview</p><h2 id="overview-title">Need and context</h2></div>{% if item.is_essential|default(false) %}<span class="essential-chip essential-chip--large">Essential facility</span>{% endif %}</div>
+            <dl class="request-facts">
+              <div><dt>Amount requested</dt><dd>{{ item.amount_display|default(item.amount_requested|default('—')) }}{% if 'gal' not in item.amount_display|default('')|string|lower %} gallons{% endif %}</dd></div>
+              <div><dt>Urgency</dt><dd><span class="urgency-text urgency-text--{{ item.urgency|default('medium', true)|lower }}"><i aria-hidden="true"></i>{{ item.urgency|default('Medium', true) }}</span></dd></div>
+              <div><dt>Requester type</dt><dd>{{ 'Essential facility' if item.is_essential|default(false) else 'Resident household' }}</dd></div>
+              <div><dt>Previous requests</dt><dd>{{ item.previous_request_count|default('No recent requests', true) }}</dd></div>
+            </dl>
+            <div class="request-reason"><p class="eyebrow">Reason provided</p><p>{{ item.reason|default('No additional explanation was provided.', true) }}</p></div>
+          </section>
+
+          <section class="panel score-card" aria-labelledby="score-title">
+            <div class="score-card__summary">
+              <div><p class="eyebrow">Recommended priority</p><div class="priority-score priority-score--official"><strong>{{ item.priority_score|default(0) }}</strong><span>/ 100</span></div></div>
+              <div><h2 id="score-title">{{ item.priority_band|default('Pending calculation', true) }}</h2><p>Transparent decision support based on this request and current community conditions.</p>{{ priority_badge(item.priority_score|default(0), item.priority_band|default('')) }}</div>
+            </div>
+            <details class="score-details" open>
+              <summary>How was this calculated?</summary>
+              <div class="score-details__content">
+                {% if factors %}
+                  <ul class="factor-list factor-list--large">
+                    {% for factor in factors %}
+                      {% set delta = factor.delta|default(factor.points|default(0)) %}
+                      <li class="factor-list__item factor-list__item--{{ 'positive' if delta > 0 else 'negative' if delta < 0 else 'neutral' }}"><span>{{ '+' if delta > 0 else '' }}{{ delta }}</span><div><strong>{{ factor.label|default('Priority factor', true) }}</strong>{% set explanation = factor.detail|default(factor.reason|default('', true), true) %}{% if explanation %}<p>{{ explanation }}</p>{% endif %}</div></li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <ul class="factor-list factor-list--large">
+                    <li class="factor-list__item factor-list__item--positive"><span>+</span><div><strong>{{ item.urgency|default('Medium') }} urgency</strong><p>Urgency raises the recommended review order.</p></div></li>
+                    <li class="factor-list__item factor-list__item--positive"><span>+</span><div><strong>Community under conservation</strong><p>Current overall supply is below 50%.</p></div></li>
+                    <li class="factor-list__item factor-list__item--neutral"><span>•</span><div><strong>Requested volume considered</strong><p>Larger requests are balanced against limited shared supply.</p></div></li>
+                  </ul>
+                {% endif %}
+                <p class="recommendation-note"><strong>Recommendation only.</strong> HappyWater does not automatically decide who receives water. Final authority remains with local officials.</p>
+              </div>
+            </details>
+          </section>
+        </div>
+
+        <aside class="decision-panel" aria-labelledby="decision-title">
+          <form class="panel decision-form" method="post" action="{{ url_for('official.review_request', request_id=item.id) }}" novalidate data-decision-form data-submit-once>
+            {{ csrf_field() }}
+            <p class="eyebrow">Official action</p>
+            <h2 id="decision-title">Record a decision</h2>
+            <p>Review the context and choose the outcome that best serves current community needs.</p>
+
+            <fieldset class="decision-options">
+              <legend>Decision</legend>
+              {% for value, title, description in [('Approved', 'Approve in full', 'Approve the complete requested amount.'), ('Partially Approved', 'Partially approve', 'Provide a smaller amount than requested.'), ('Denied', 'Deny request', 'Do not allocate additional water now.')] %}
+                <label class="decision-option decision-option--{{ value|lower|replace(' ', '-') }}">
+                  <input type="radio" name="status" value="{{ value }}"{{ ' checked' if request.form.get('status', item_status if item_status != 'Pending' else '') == value else '' }} required>
+                  <span class="decision-option__control" aria-hidden="true"></span>
+                  <span><strong>{{ title }}</strong><small>{{ description }}</small></span>
+                </label>
+              {% endfor %}
+            </fieldset>
+
+            <div class="field-group" data-partial-amount hidden>
+              <label for="amount_approved">Approved amount</label>
+              <div class="input-with-unit"><input id="amount_approved" name="amount_approved" type="number" min="1" max="{{ item.amount_requested|default(100000) }}" step="1" inputmode="numeric" value="{{ request.form.get('amount_approved', item.amount_approved|default('', true)) }}"><span>gallons</span></div>
+              <p class="field-help">Must be less than the {{ item.amount_requested|default('requested') }} gallons requested.</p>
+            </div>
+
+            <div class="field-group">
+              <label for="official_response">Message to requester</label>
+              <textarea id="official_response" name="official_response" rows="5" maxlength="600" placeholder="Explain the decision and any next steps." required>{{ request.form.get('official_response', item.official_response|default('', true)) }}</textarea>
+              <div class="field-help-row"><p class="field-help">Use clear, respectful language.</p><span data-char-count data-for="official_response">0 / 600</span></div>
+            </div>
+
+            <button class="button button--primary button--full" type="submit" data-submit-label="Saving decision…">Save and notify resident <span aria-hidden="true">→</span></button>
+            <p class="decision-form__note">The resident will see the decision on their dashboard immediately.</p>
+          </form>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,161 @@
+{% macro csrf_field() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro brand(home_url, compact=false, light=false) -%}
+  <a class="brand{{ ' brand--compact' if compact else '' }}{{ ' brand--light' if light else '' }}" href="{{ home_url }}" aria-label="HappyWater home">
+    <span class="brand__mark" aria-hidden="true"><span></span></span>
+    <span class="brand__word">Happy<span>Water</span></span>
+  </a>
+{%- endmacro %}
+
+{% macro status_badge(status, large=false) -%}
+  {% set label = status|default('Normal', true)|string|title %}
+  {% set slug = label|lower|replace(' ', '-') %}
+  <span class="status-badge status-badge--{{ slug }}{{ ' status-badge--large' if large else '' }}">
+    <span class="status-badge__signal" aria-hidden="true"></span>
+    {{ label }}
+  </span>
+{%- endmacro %}
+
+{% macro priority_badge(score=0, band='') -%}
+  {% set safe_score = score|default(0, true)|int %}
+  {% if band %}
+    {% set label = band|string %}
+  {% elif safe_score >= 90 %}
+    {% set label = 'Critical' %}
+  {% elif safe_score >= 70 %}
+    {% set label = 'High' %}
+  {% elif safe_score >= 40 %}
+    {% set label = 'Medium' %}
+  {% else %}
+    {% set label = 'Low' %}
+  {% endif %}
+  <span class="priority-badge priority-badge--{{ label|lower|replace(' ', '-') }}">
+    <span aria-hidden="true"></span>{{ label }}{% if score is not none %} · {{ safe_score }}{% endif %}
+  </span>
+{%- endmacro %}
+
+{% macro request_status_badge(status) -%}
+  {% set label = status|default('Pending', true)|string %}
+  <span class="request-status request-status--{{ label|lower|replace(' ', '-') }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro progress_meter(value, label='', tone='') -%}
+  {% set pct = value|default(0, true)|float %}
+  {% set level = tone if tone else ('critical' if pct < 30 else 'conservation' if pct < 50 else 'watch' if pct < 70 else 'normal') %}
+  <div class="progress-meter progress-meter--{{ level }}" role="progressbar" aria-label="{{ label or 'Water level' }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct|round|int }}">
+    <span class="progress-meter__fill" style="--meter-value: {{ [pct, 100]|min }}%"></span>
+  </div>
+{%- endmacro %}
+
+{% macro metric_card(label, value, detail='', accent='ocean', meta='') -%}
+  <article class="metric-card metric-card--{{ accent }}">
+    <div class="metric-card__topline">
+      <p class="eyebrow">{{ label }}</p>
+      <span class="metric-card__pip" aria-hidden="true"></span>
+    </div>
+    <p class="metric-card__value">{{ value }}</p>
+    {% if detail %}<p class="metric-card__detail">{{ detail }}</p>{% endif %}
+    {% if meta %}<p class="metric-card__meta">{{ meta }}</p>{% endif %}
+  </article>
+{%- endmacro %}
+
+{% macro water_source_card(source) -%}
+  {% set pct = source.percent if source.percent is defined and source.percent is not none else (source.percentage if source.percentage is defined and source.percentage is not none else 0) %}
+  {% set current = source.current_display if source.current_display is defined and source.current_display else source.current_level|default('—') %}
+  {% set capacity = source.capacity_display if source.capacity_display is defined and source.capacity_display else source.capacity|default('—') %}
+  {% set trend = source.trend_percent if source.trend_percent is defined and source.trend_percent is not none else none %}
+  <article class="source-card">
+    <div class="source-card__heading">
+      <div>
+        <p class="eyebrow">{{ source.type_label|default(source.type|default('Water source', true), true) }}</p>
+        <h3>{{ source.name|default('Unnamed source', true) }}</h3>
+      </div>
+      <p class="source-card__percent">{{ pct|round|int }}<span>%</span></p>
+    </div>
+    {{ progress_meter(pct, source.name|default('Water source', true) ~ ' level') }}
+    <div class="source-card__footer">
+      <p><strong>{{ current }}</strong> / {{ capacity }}{% if 'gal' not in capacity|string|lower %} gal{% endif %}</p>
+      {% if source.trend_text is defined and source.trend_text %}
+        <p class="trend">{{ source.trend_text }}</p>
+      {% elif trend is not none %}
+        <p class="trend trend--{{ 'down' if trend < 0 else 'up' if trend > 0 else 'steady' }}">
+          {% if trend < 0 %}Down {{ (trend * -1)|round(1) }}%{% elif trend > 0 %}Up {{ trend|round(1) }}%{% else %}Steady{% endif %} this week
+        </p>
+      {% else %}
+        <p class="trend trend--steady">Recently updated</p>
+      {% endif %}
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro alert_card(alert, compact=false) -%}
+  {% set severity = alert.severity|default('Info', true)|string %}
+  <article class="alert-card alert-card--{{ severity|lower }}{{ ' alert-card--compact' if compact else '' }}">
+    <div class="alert-card__signal" aria-hidden="true"></div>
+    <div class="alert-card__body">
+      <div class="alert-card__meta">
+        <span>{{ alert.alert_type|default('General', true) }}</span>
+        {% if alert.created_at is defined and alert.created_at %}<time datetime="{{ alert.created_at.isoformat() if alert.created_at.isoformat is defined else alert.created_at }}">{{ alert.created_display|default(alert.created_at) }}</time>{% endif %}
+      </div>
+      <h3>{{ alert.title|default('Community update', true) }}</h3>
+      <p>{{ alert.message|default('Please check back for more information.', true) }}</p>
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro empty_state(title, message, action_url='', action_label='') -%}
+  <div class="empty-state">
+    <span class="empty-state__mark" aria-hidden="true"></span>
+    <h3>{{ title }}</h3>
+    <p>{{ message }}</p>
+    {% if action_url and action_label %}<a class="button button--secondary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro app_sidebar(role, active='dashboard') -%}
+  {% set is_official = role == 'official' %}
+  {% set nav_user = current_user if current_user is defined and current_user else (g.user if g is defined and g.user else none) %}
+  {% set fallback_name = 'Jordan Lee' if is_official else 'Maya Santos' %}
+  {% set nav_name = nav_user.name if nav_user and nav_user.name is defined else (session.get('user_name', fallback_name) if session is defined else fallback_name) %}
+  <aside class="app-sidebar" id="app-navigation" aria-label="{{ 'Operations' if is_official else 'Citizen' }} navigation">
+    <div class="app-sidebar__header">
+      {{ brand(url_for('main.index'), light=true) }}
+      <button class="icon-button app-sidebar__close" type="button" data-nav-close aria-label="Close navigation"><span aria-hidden="true">×</span></button>
+    </div>
+    <p class="app-sidebar__context">{{ 'Operations center' if is_official else 'Community portal' }}</p>
+    <nav class="app-nav">
+      {% if is_official %}
+        <a class="app-nav__link{{ ' is-active' if active == 'dashboard' else '' }}" href="{{ url_for('official.dashboard') }}"{% if active == 'dashboard' %} aria-current="page"{% endif %}><span aria-hidden="true">01</span>Overview</a>
+        <a class="app-nav__link{{ ' is-active' if active == 'requests' else '' }}" href="{{ url_for('official.requests') }}"{% if active == 'requests' %} aria-current="page"{% endif %}><span aria-hidden="true">02</span>Requests</a>
+        <a class="app-nav__link{{ ' is-active' if active == 'alerts' else '' }}" href="{{ url_for('official.alerts') }}"{% if active == 'alerts' %} aria-current="page"{% endif %}><span aria-hidden="true">03</span>Alerts</a>
+        <a class="app-nav__link{{ ' is-active' if active == 'water' else '' }}" href="{{ url_for('official.water') }}"{% if active == 'water' %} aria-current="page"{% endif %}><span aria-hidden="true">04</span>Water sources</a>
+      {% else %}
+        <a class="app-nav__link{{ ' is-active' if active == 'dashboard' else '' }}" href="{{ url_for('citizen.dashboard') }}"{% if active == 'dashboard' %} aria-current="page"{% endif %}><span aria-hidden="true">01</span>Dashboard</a>
+        <a class="app-nav__link{{ ' is-active' if active == 'new-request' else '' }}" href="{{ url_for('citizen.create_request') }}"{% if active == 'new-request' %} aria-current="page"{% endif %}><span aria-hidden="true">02</span>Request water</a>
+        <a class="app-nav__link{{ ' is-active' if active == 'requests' else '' }}" href="{{ url_for('citizen.requests') }}"{% if active == 'requests' %} aria-current="page"{% endif %}><span aria-hidden="true">03</span>My requests</a>
+      {% endif %}
+    </nav>
+    <div class="app-sidebar__footer">
+      <div class="mode-chip"><span aria-hidden="true"></span>Harbor Point network</div>
+      <div class="profile-chip">
+        <span class="profile-chip__avatar" aria-hidden="true">{{ nav_name[0]|upper }}</span>
+        <span><strong>{{ nav_name }}</strong><small>{{ 'City official' if is_official else 'Resident' }}</small></span>
+      </div>
+      <form class="app-sidebar__logout-form" method="post" action="{{ url_for('auth.logout') }}">
+        {{ csrf_field() }}
+        <button class="app-sidebar__logout" type="submit">Sign out <span aria-hidden="true">→</span></button>
+      </form>
+    </div>
+  </aside>
+  <button class="nav-scrim" type="button" data-nav-close tabindex="-1" aria-label="Close navigation"></button>
+{%- endmacro %}
+
+{% macro mobile_app_header(role) -%}
+  <header class="mobile-app-header">
+    <button class="icon-button" type="button" data-nav-toggle aria-expanded="false" aria-controls="app-navigation" aria-label="Open navigation"><span class="menu-lines" aria-hidden="true"></span></button>
+    {{ brand(url_for('main.index'), compact=true) }}
+    <span class="mobile-app-header__role">{{ 'Official' if role == 'official' else 'Citizen' }}</span>
+  </header>
+{%- endmacro %}

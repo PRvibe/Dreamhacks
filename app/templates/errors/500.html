@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import brand with context %}
+
+{% block title %}Temporary problem — HappyWater{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block content %}
+<main class="error-shell" id="main-content">
+  <div class="error-shell__brand">{{ brand(url_for('main.index')) }}</div>
+  <section class="error-card" aria-labelledby="error-title">
+    <p class="error-code">500</p>
+    <span class="error-card__mark error-card__mark--critical" aria-hidden="true"></span>
+    <p class="eyebrow">Temporary system problem</p>
+    <h1 id="error-title">HappyWater needs a moment.</h1>
+    <p>We could not complete that action. Please try again; fallback weather data and saved community records remain available.</p>
+    <div class="error-card__actions"><button class="button button--primary" type="button" onclick="window.location.reload()">Try again</button><a class="button button--secondary" href="{{ url_for('main.index') }}">Return home</a></div>
+  </section>
+  <p class="error-shell__footer">If the issue continues, contact the local HappyWater administrator.</p>
+</main>
+{% endblock %}

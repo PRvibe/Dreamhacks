@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import app_sidebar, mobile_app_header, request_status_badge, priority_badge with context %}
+
+{% block title %}Request details — HappyWater{% endblock %}
+{% block body_class %}app-page citizen-app{% endblock %}
+
+{% block content %}
+{% set item = request_item|default(water_request|default({}, true), true) %}
+{% set rid = item.display_id|default('HW-' ~ '%04d'|format(item.id|default(0))) %}
+{% set factors = item.priority_factors|default(item.factors|default([], true), true) %}
+<div class="app-layout">
+  {{ app_sidebar('citizen', 'requests') }}
+  <div class="app-main">
+    {{ mobile_app_header('citizen') }}
+    <main class="app-content app-content--narrow" id="main-content">
+      <header class="page-header">
+        <div><a class="back-link" href="{{ url_for('citizen.requests') }}"><span aria-hidden="true">←</span> My requests</a><p class="eyebrow">{{ rid }}</p><h1>Water request details</h1><p>Submitted {{ item.created_display|default(item.created_at|default('recently')) }}</p></div>
+        {{ request_status_badge(item.status|default('Pending')) }}
+      </header>
+
+      {% if item.status|default('Pending')|lower == 'pending' %}
+      <section class="receipt-banner" aria-labelledby="receipt-title">
+        <span class="receipt-banner__mark" aria-hidden="true">✓</span>
+        <div><p class="eyebrow">Request received</p><h2 id="receipt-title">Local water officials can now review {{ rid }}.</h2><p>Your dashboard will show any decision or approved amount.</p></div>
+        <div class="receipt-banner__score"><small>Estimated priority</small>{{ priority_badge(item.priority_score|default(0), item.priority_band|default('')) }}</div>
+      </section>
+      {% endif %}
+
+      <div class="detail-layout">
+        <section class="panel detail-card" aria-labelledby="request-summary-title">
+          <div class="panel__header"><div><p class="eyebrow">Request summary</p><h2 id="request-summary-title">What you submitted</h2></div></div>
+          <dl class="detail-list">
+            <div><dt>Amount requested</dt><dd>{{ item.amount_display|default(item.amount_requested|default('—')) }}{% if 'gal' not in item.amount_display|default('')|string|lower %} gallons{% endif %}</dd></div>
+            <div><dt>Urgency</dt><dd>{{ item.urgency|default('Medium', true) }}</dd></div>
+            <div class="detail-list__wide"><dt>Reason</dt><dd>{{ item.reason|default('No reason provided.', true) }}</dd></div>
+            {% if item.amount_approved is defined and item.amount_approved is not none %}<div><dt>Amount approved</dt><dd>{{ item.amount_approved_display|default(item.amount_approved) }}{% if 'gal' not in item.amount_approved_display|default('')|string|lower %} gallons{% endif %}</dd></div>{% endif %}
+          </dl>
+          {% if item.official_response is defined and item.official_response %}
+          <div class="official-response"><p class="eyebrow">Official response</p><p>{{ item.official_response }}</p>{% if item.reviewed_display is defined %}<small>Reviewed {{ item.reviewed_display }}</small>{% endif %}</div>
+          {% endif %}
+        </section>
+
+        <aside class="panel priority-explainer" aria-labelledby="priority-title">
+          <p class="eyebrow">Recommended priority</p>
+          <div class="priority-score"><strong>{{ item.priority_score|default(0) }}</strong><span>/ 100</span></div>
+          <h2 id="priority-title">{{ item.priority_band|default('Pending calculation', true) }}</h2>
+          <details class="score-details"{{ ' open' if factors else '' }}>
+            <summary>How was this calculated?</summary>
+            <div class="score-details__content">
+              {% if factors %}
+                <ul class="factor-list">
+                  {% for factor in factors %}
+                    {% set delta = factor.delta|default(factor.points|default(0)) %}
+                    <li class="factor-list__item factor-list__item--{{ 'positive' if delta > 0 else 'negative' if delta < 0 else 'neutral' }}"><span>{{ '+' if delta > 0 else '' }}{{ delta }}</span><div><strong>{{ factor.label|default('Priority factor', true) }}</strong>{% set explanation = factor.detail|default(factor.reason|default('', true), true) %}{% if explanation %}<p>{{ explanation }}</p>{% endif %}</div></li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p>The recommendation considers urgency, request amount, community supply, essential needs, and current emergency conditions.</p>
+              {% endif %}
+              <p class="recommendation-note">This score is decision support only. An authorized official makes the final decision.</p>
+            </div>
+          </details>
+        </aside>
+      </div>
+
+      <section class="panel timeline-card" aria-labelledby="timeline-title">
+        <div class="panel__header"><div><p class="eyebrow">Progress</p><h2 id="timeline-title">Request timeline</h2></div></div>
+        <ol class="request-timeline">
+          <li class="is-complete"><span aria-hidden="true"></span><div><strong>Request submitted</strong><p>{{ item.created_display|default('Received by HappyWater') }}</p></div></li>
+          <li class="{{ 'is-complete' if item.status|default('Pending')|lower != 'pending' else 'is-current' }}"><span aria-hidden="true"></span><div><strong>Official review</strong><p>{{ 'Review completed' if item.status|default('Pending')|lower != 'pending' else 'Awaiting review by local officials' }}</p></div></li>
+          <li class="{{ 'is-complete' if item.status|default('Pending')|lower != 'pending' else '' }}"><span aria-hidden="true"></span><div><strong>Decision shared</strong><p>{{ item.status|default('Decision will appear here') }}</p></div></li>
+        </ol>
+      </section>
+    </main>
+  </div>
+</div>
+{% endblock %}

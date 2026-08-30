@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import app_sidebar, mobile_app_header, priority_badge, request_status_badge, empty_state with context %}
+
+{% block title %}Request queue — HappyWater{% endblock %}
+{% block body_class %}app-page official-app{% endblock %}
+
+{% block content %}
+{% set request_items = requests|default([], true) %}
+<div class="app-layout">
+  {{ app_sidebar('official', 'requests') }}
+  <div class="app-main">
+    {{ mobile_app_header('official') }}
+    <main class="app-content" id="main-content">
+      <header class="page-header">
+        <div><p class="eyebrow">Decision support</p><h1>Water request queue</h1><p>Review resident and essential-facility needs using transparent priority recommendations.</p></div>
+        <span class="count-chip count-chip--large">{{ request_items|selectattr('status', 'equalto', 'Pending')|list|length }} pending</span>
+      </header>
+
+      <section class="panel queue-controls" aria-label="Request filters">
+        <div class="search-field"><label class="sr-only" for="request-search">Search requests</label><span aria-hidden="true"></span><input id="request-search" type="search" placeholder="Search resident, facility, or request ID" data-table-search></div>
+        <div class="filter-pills" role="group" aria-label="Filter by request status">
+          <button type="button" class="is-active" data-request-filter="all" aria-pressed="true">All <span>{{ request_items|length }}</span></button>
+          <button type="button" data-request-filter="pending" aria-pressed="false">Pending</button>
+          <button type="button" data-request-filter="critical" aria-pressed="false">Critical</button>
+          <button type="button" data-request-filter="reviewed" aria-pressed="false">Reviewed</button>
+        </div>
+        <p class="sr-only" aria-live="polite" data-filter-announcement></p>
+      </section>
+
+      <section class="panel table-panel" aria-labelledby="all-requests-title">
+        <div class="panel__header"><div><p class="eyebrow">Priority-sorted</p><h2 id="all-requests-title">All requests</h2></div><p class="recommendation-label"><i aria-hidden="true"></i>Scores are recommendations</p></div>
+        {% if request_items %}
+          <div class="responsive-table">
+            <table data-filter-table>
+              <caption class="sr-only">All community water requests sorted by recommended priority</caption>
+              <thead><tr><th scope="col">Resident / facility</th><th scope="col">Request</th><th scope="col">Urgency</th><th scope="col">Priority</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+              <tbody>
+                {% for item in request_items %}
+                {% set request_user = item.user|default({}, true) %}
+                {% set band = item.priority_band|default('')|lower %}
+                {% set item_status = item.status|default('Pending', true)|lower %}
+                <tr data-filter-row data-status="{{ item_status }}" data-priority="{{ band }}" data-search="{{ request_user.name|default(item.resident_name|default('Resident', true), true)|lower }} {{ item.display_id|default(item.id) }} {{ item.reason|default('')|lower }}">
+                  <td data-label="Resident / facility"><span class="person-cell"><span class="person-cell__avatar" aria-hidden="true">{{ (request_user.name|default(item.resident_name|default('R', true), true))[0]|upper }}</span><span><strong>{{ request_user.name|default(item.resident_name|default('Resident', true), true) }}</strong><small>{% if item.is_essential|default(false) %}<span class="essential-chip">Essential facility</span>{% else %}Resident · {{ item.display_id|default('HW-' ~ '%04d'|format(item.id|default(0))) }}{% endif %}</small></span></span></td>
+                  <td data-label="Request"><strong>{{ item.amount_display|default(item.amount_requested|default('—')) }}</strong>{% if 'gal' not in item.amount_display|default('')|string|lower %} gal{% endif %}<small>{{ item.reason|default('Water request', true)|truncate(48) }}</small></td>
+                  <td data-label="Urgency"><span class="urgency-text urgency-text--{{ item.urgency|default('medium', true)|lower }}"><i aria-hidden="true"></i>{{ item.urgency|default('Medium', true) }}</span></td>
+                  <td data-label="Priority">{{ priority_badge(item.priority_score|default(0), item.priority_band|default('')) }}</td>
+                  <td data-label="Submitted">{{ item.created_display|default(item.created_at|default('Recently')) }}</td>
+                  <td data-label="Status">{{ request_status_badge(item.status|default('Pending')) }}</td>
+                  <td class="table-action"><a class="button button--table" href="{{ url_for('official.request_detail', request_id=item.id) }}">{{ 'Review' if item_status == 'pending' else 'View' }}</a></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="empty-state is-hidden" data-filter-empty><span class="empty-state__mark" aria-hidden="true"></span><h3>No matching requests</h3><p>Try a different search or filter.</p></div>
+        {% else %}
+          {{ empty_state('The queue is clear', 'New resident requests will appear here as soon as they are submitted.') }}
+        {% endif %}
+      </section>
+    </main>
+  </div>
+</div>
+{% endblock %}

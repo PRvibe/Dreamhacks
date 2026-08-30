@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#092f40">
+  <meta name="description" content="HappyWater helps coastal communities monitor, conserve, and fairly distribute limited freshwater resources.">
+  <title>{% block title %}HappyWater{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}" data-page="{{ request.endpoint|default('', true) }}">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack" aria-live="polite" aria-atomic="true">
+        {% for category, message in messages %}
+          <div class="flash-message flash-message--{{ category|default('info', true) }}" role="{{ 'alert' if category in ['error', 'danger'] else 'status' }}">
+            <span class="flash-message__mark" aria-hidden="true"></span>
+            <p>{{ message }}</p>
+            <button type="button" class="flash-message__close" data-dismiss-flash aria-label="Dismiss message">×</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

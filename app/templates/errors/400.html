@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import brand with context %}
+
+{% block title %}Request expired — HappyWater{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block content %}
+<main class="error-shell" id="main-content">
+  <div class="error-shell__brand">{{ brand(url_for('main.index')) }}</div>
+  <section class="error-card" aria-labelledby="error-title">
+    <p class="error-code">400</p>
+    <span class="error-card__mark error-card__mark--watch" aria-hidden="true"></span>
+    <p class="eyebrow">Request expired</p>
+    <h1 id="error-title">Let’s refresh and try that again.</h1>
+    <p>This form was open for too long or could not be verified. Your account and existing HappyWater data are safe.</p>
+    <div class="error-card__actions"><button class="button button--primary" type="button" onclick="window.location.reload()">Reload page</button><a class="button button--secondary" href="{{ url_for('main.index') }}">Return home</a></div>
+  </section>
+  <p class="error-shell__footer">If this keeps happening, sign in again before resubmitting the form.</p>
+</main>
+{% endblock %}

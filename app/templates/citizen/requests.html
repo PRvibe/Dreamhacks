@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import app_sidebar, mobile_app_header, request_status_badge, priority_badge, empty_state with context %}
+
+{% block title %}My requests — HappyWater{% endblock %}
+{% block body_class %}app-page citizen-app{% endblock %}
+
+{% block content %}
+{% set request_items = requests|default([], true) %}
+<div class="app-layout">
+  {{ app_sidebar('citizen', 'requests') }}
+  <div class="app-main">
+    {{ mobile_app_header('citizen') }}
+    <main class="app-content" id="main-content">
+      <header class="page-header">
+        <div><p class="eyebrow">Resident activity</p><h1>My water requests</h1><p>Track every request, recommendation, and official decision in one place.</p></div>
+        <a class="button button--primary" href="{{ url_for('citizen.create_request') }}">New request <span aria-hidden="true">→</span></a>
+      </header>
+      <section class="panel table-panel" aria-labelledby="requests-table-title">
+        <div class="panel__header"><div><p class="eyebrow">Request history</p><h2 id="requests-table-title">All requests</h2></div><span class="count-chip">{{ request_items|length }} total</span></div>
+        {% if request_items %}
+          <div class="responsive-table">
+            <table>
+              <caption class="sr-only">Your HappyWater request history</caption>
+              <thead><tr><th scope="col">Request</th><th scope="col">Amount</th><th scope="col">Urgency</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+              <tbody>
+                {% for item in request_items %}
+                <tr>
+                  <td data-label="Request"><a class="table-primary-link" href="{{ url_for('citizen.request_detail', request_id=item.id) }}">{{ item.display_id|default('HW-' ~ '%04d'|format(item.id|default(0))) }}</a><small>{{ item.created_display|default(item.created_at|default('Recently')) }}</small></td>
+                  <td data-label="Amount"><strong>{{ item.amount_display|default(item.amount_requested|default('—')) }}</strong>{% if 'gal' not in item.amount_display|default('')|string|lower %} gal{% endif %}</td>
+                  <td data-label="Urgency">{{ item.urgency|default('Medium', true) }}</td>
+                  <td data-label="Priority">{{ priority_badge(item.priority_score|default(0), item.priority_band|default('')) }}</td>
+                  <td data-label="Status">{{ request_status_badge(item.status|default('Pending')) }}</td>
+                  <td class="table-action"><a href="{{ url_for('citizen.request_detail', request_id=item.id) }}" aria-label="View request {{ item.display_id|default(item.id) }}">View <span aria-hidden="true">→</span></a></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          {{ empty_state('No requests yet', 'Your submitted water requests will appear here.', url_for('citizen.create_request'), 'Request water') }}
+        {% endif %}
+      </section>
+    </main>
+  </div>
+</div>
+{% endblock %}

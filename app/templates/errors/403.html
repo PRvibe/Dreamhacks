@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import brand with context %}
+
+{% block title %}Access restricted — HappyWater{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block content %}
+<main class="error-shell" id="main-content">
+  <div class="error-shell__brand">{{ brand(url_for('main.index')) }}</div>
+  <section class="error-card" aria-labelledby="error-title">
+    <p class="error-code">403</p>
+    <span class="error-card__mark error-card__mark--restricted" aria-hidden="true"></span>
+    <p class="eyebrow">Access restricted</p>
+    <h1 id="error-title">This area is not available to your account.</h1>
+    <p>HappyWater keeps resident and operations information separate to protect community privacy.</p>
+    <div class="error-card__actions"><a class="button button--primary" href="{{ url_for('main.index') }}">Return home</a><a class="button button--secondary" href="{{ url_for('auth.login') }}">Use another account</a></div>
+  </section>
+  <p class="error-shell__footer">Need the official dashboard? Sign in with an authorized city account.</p>
+</main>
+{% endblock %}

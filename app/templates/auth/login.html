@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import brand, csrf_field with context %}
+
+{% block title %}Sign in — HappyWater{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+<main class="auth-shell" id="main-content">
+  <section class="auth-story" aria-labelledby="auth-story-title">
+    {{ brand(url_for('main.index'), light=true) }}
+    <div class="auth-story__content">
+      <p class="section-kicker section-kicker--light"><span></span>Harbor Point community</p>
+      <h1 id="auth-story-title">Water decisions, connected.</h1>
+      <p>One trusted view for residents and the local teams protecting their freshwater supply.</p>
+      <div class="auth-story__status">
+        <span class="auth-story__signal" aria-hidden="true"></span>
+        <span><small>Current community status</small><strong>Conservation · 46% available</strong></span>
+      </div>
+    </div>
+    <p class="auth-story__footer">HappyWater · Coastal resource management</p>
+  </section>
+
+  <section class="auth-panel" aria-labelledby="login-title">
+    <div class="auth-panel__inner">
+      <a class="back-link" href="{{ url_for('main.index') }}"><span aria-hidden="true">←</span> Back to home</a>
+      <div class="auth-heading">
+        <p class="eyebrow">Welcome back</p>
+        <h2 id="login-title">Sign in to HappyWater</h2>
+        <p>Access your community water dashboard.</p>
+      </div>
+
+      {% if errors is defined and errors %}
+        <div class="form-errors" role="alert" tabindex="-1" data-error-summary>
+          <strong>Check the highlighted fields.</strong>
+          <ul>{% for field, message in errors.items() %}<li><a href="#{{ field }}">{{ message[0] if message is sequence and message is not string else message }}</a></li>{% endfor %}</ul>
+        </div>
+      {% endif %}
+
+      <form class="form-stack" method="post" action="{{ url_for('auth.login') }}" novalidate data-submit-once>
+        {{ csrf_field() }}
+        {% if request.args.get('next') %}<input type="hidden" name="next" value="{{ request.args.get('next') }}">{% endif %}
+        <div class="field-group{{ ' has-error' if errors is defined and errors.get('email') else '' }}">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" value="{{ request.form.get('email', '') }}" placeholder="you@example.com" required{% if errors is defined and errors.get('email') %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
+          {% if errors is defined and errors.get('email') %}<p class="field-error" id="email-error">{{ errors.get('email')[0] if errors.get('email') is sequence and errors.get('email') is not string else errors.get('email') }}</p>{% endif %}
+        </div>
+        <div class="field-group{{ ' has-error' if errors is defined and errors.get('password') else '' }}">
+          <div class="field-label-row"><label for="password">Password</label></div>
+          <div class="password-field">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required{% if errors is defined and errors.get('password') %} aria-invalid="true" aria-describedby="password-error"{% endif %}>
+            <button type="button" data-password-toggle aria-controls="password" aria-label="Show password">Show</button>
+          </div>
+          {% if errors is defined and errors.get('password') %}<p class="field-error" id="password-error">{{ errors.get('password')[0] if errors.get('password') is sequence and errors.get('password') is not string else errors.get('password') }}</p>{% endif %}
+        </div>
+        <button class="button button--primary button--full" type="submit" data-submit-label="Signing in…">Sign in <span aria-hidden="true">→</span></button>
+      </form>
+
+      <div class="demo-accounts" id="demo-accounts">
+        <div class="demo-accounts__heading">
+          <div><p class="eyebrow">Demo accounts</p><h3>Explore both sides</h3></div>
+          <span>Demo only</span>
+        </div>
+        <button class="demo-account" type="button" data-demo-account data-role="official" data-email="official@happywater.demo" data-password="demo123">
+          <span class="demo-account__avatar" aria-hidden="true">OC</span>
+          <span><strong>Operations center</strong><small>Official dashboard</small></span>
+          <span aria-hidden="true">Use →</span>
+        </button>
+        <button class="demo-account" type="button" data-demo-account data-role="citizen" data-email="citizen@happywater.demo" data-password="demo123">
+          <span class="demo-account__avatar demo-account__avatar--aqua" aria-hidden="true">CP</span>
+          <span><strong>Community portal</strong><small>Citizen dashboard</small></span>
+          <span aria-hidden="true">Use →</span>
+        </button>
+        <p class="sr-only" aria-live="polite" data-demo-announcement></p>
+      </div>
+
+      <p class="auth-switch">New to HappyWater? <a href="{{ url_for('auth.signup') }}">Create a resident account</a></p>
+    </div>
+  </section>
+</main>
+{% endblock %}

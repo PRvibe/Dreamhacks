@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import app_sidebar, mobile_app_header, status_badge, water_source_card, progress_meter, empty_state with context %}
+
+{% block title %}Water sources — HappyWater{% endblock %}
+{% block body_class %}app-page official-app{% endblock %}
+
+{% block content %}
+{% set summary = water_summary|default(water|default(snapshot|default({}, true), true), true) %}
+{% set source_items = sources|default([], true) %}
+{% set supply_pct = summary.percent if summary.percent is defined and summary.percent is not none else 46 %}
+{% set community_status = summary.status|default('Conservation', true) %}
+<div class="app-layout">
+  {{ app_sidebar('official', 'water') }}
+  <div class="app-main">
+    {{ mobile_app_header('official') }}
+    <main class="app-content" id="main-content">
+      <header class="page-header">
+        <div><p class="eyebrow">Supply network</p><h1>Water sources</h1><p>Current capacity, weekly movement, and recent readings across Harbor Point.</p></div>
+        {{ status_badge(community_status, true) }}
+      </header>
+
+      <section class="water-overview panel" aria-labelledby="water-overview-title">
+        <div class="water-overview__summary">
+          <p class="eyebrow">Total water available</p>
+          <h2 id="water-overview-title">{{ supply_pct|round|int }}%</h2>
+          <p>{{ summary.current_display|default('1.84M', true) }} of {{ summary.capacity_display|default('4M gallons', true) }} remains across monitored sources.</p>
+          {{ progress_meter(supply_pct, 'Overall community water supply') }}
+        </div>
+        <div class="distribution-chart" aria-label="Water source share of current supply">
+          <p class="eyebrow">Current source mix</p>
+          <div class="distribution-bar" role="img" aria-label="Distribution of currently available water by source">
+            {% if source_items %}
+              {% for source in source_items %}<span class="distribution-bar__part distribution-bar__part--{{ loop.index }}" style="--share: {{ source.share_percent|default(100 / source_items|length) }}%" title="{{ source.name }}"></span>{% endfor %}
+            {% else %}<span class="distribution-bar__part distribution-bar__part--1" style="--share: 100%"></span>{% endif %}
+          </div>
+          <ul class="distribution-legend">
+            {% for source in source_items %}<li><i class="distribution-key distribution-key--{{ loop.index }}" aria-hidden="true"></i><span>{{ source.name }}</span><strong>{{ source.share_percent|default((100 / source_items|length)|round|int) }}%</strong></li>{% else %}<li><i class="distribution-key distribution-key--1" aria-hidden="true"></i><span>No source data</span><strong>—</strong></li>{% endfor %}
+          </ul>
+        </div>
+      </section>
+
+      <section class="section-block" aria-labelledby="source-cards-title">
+        <div class="section-block__header"><div><p class="eyebrow">Monitored infrastructure</p><h2 id="source-cards-title">Source status</h2></div><p class="updated-note">Last reading {{ summary.updated_display|default('recently', true) }}</p></div>
+        {% if source_items %}<div class="source-grid source-grid--wide">{% for source in source_items %}{{ water_source_card(source) }}{% endfor %}</div>{% else %}{{ empty_state('No water sources found', 'Seed or add source data to begin monitoring supply.') }}{% endif %}
+      </section>
+
+      <section class="panel table-panel" aria-labelledby="readings-title">
+        <div class="panel__header"><div><p class="eyebrow">Recent movement</p><h2 id="readings-title">Latest source readings</h2></div><span class="recommendation-label"><i aria-hidden="true"></i>Newest first</span></div>
+        {% set reading_items = readings|default([], true) %}
+        {% if reading_items %}
+        <div class="responsive-table"><table><caption class="sr-only">Latest water source readings</caption><thead><tr><th scope="col">Source</th><th scope="col">Level</th><th scope="col">Previous</th><th scope="col">Change</th><th scope="col">Recorded</th></tr></thead><tbody>
+          {% for reading in reading_items %}<tr><td data-label="Source"><strong>{{ reading.source_name|default(reading.water_source.name|default('Water source')) }}</strong></td><td data-label="Level">{{ reading.level|default('—') }}%</td><td data-label="Previous">{{ reading.previous_level|default('—') }}%</td><td data-label="Change"><span class="trend trend--{{ 'down' if reading.change|default(0) < 0 else 'up' if reading.change|default(0) > 0 else 'steady' }}">{{ '+' if reading.change|default(0) > 0 else '' }}{{ reading.change|default(0) }}%</span></td><td data-label="Recorded">{{ reading.recorded_display|default(reading.recorded_at|default('Recently')) }}</td></tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}{{ empty_state('No readings available', 'Recent readings will appear here after source monitoring data is recorded.') }}{% endif %}
+      </section>
+    </main>
+  </div>
+</div>
+{% endblock %}

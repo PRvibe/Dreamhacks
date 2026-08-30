@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import app_sidebar, mobile_app_header, status_badge, request_status_badge, priority_badge, progress_meter, alert_card, empty_state with context %}
+
+{% block title %}Community dashboard — HappyWater{% endblock %}
+{% block body_class %}app-page citizen-app{% endblock %}
+
+{% block content %}
+{% set summary = water_summary|default(water|default({}, true), true) %}
+{% set weather_info = weather|default({}, true) %}
+{% set city_info = city|default({}, true) %}
+{% set user_info = user|default(current_user|default({}, true), true) %}
+{% set supply_pct = summary.percent if summary.percent is defined and summary.percent is not none else 46 %}
+{% set community_status = summary.status|default(city_info.conservation_status|default('Conservation', true), true) %}
+{% set request_items = requests|default([], true) %}
+{% set alert_items = alerts|default([], true) %}
+
+<div class="app-layout">
+  {{ app_sidebar('citizen', 'dashboard') }}
+  <div class="app-main">
+    {{ mobile_app_header('citizen') }}
+    <main class="app-content" id="main-content">
+      <header class="page-header page-header--welcome">
+        <div>
+          <p class="eyebrow">{{ city_info.name|default('Harbor Point', true) }} community portal</p>
+          <h1>Good {{ greeting|default('afternoon', true) }}, {{ (user_info.name|default('Maya', true)).split(' ')[0] }}.</h1>
+          <p>Here is what your community needs to know today.</p>
+        </div>
+        <a class="button button--primary" href="{{ url_for('citizen.create_request') }}">Request water <span aria-hidden="true">→</span></a>
+      </header>
+
+      <section class="citizen-status-card status-theme--{{ community_status|lower }}" aria-labelledby="community-status-title">
+        <div class="citizen-status-card__content">
+          <p class="eyebrow">Your community's water status</p>
+          <div class="citizen-status-card__title">
+            <h2 id="community-status-title">{{ community_status|title }}</h2>
+            {{ status_badge(community_status) }}
+          </div>
+          <p class="citizen-status-card__lead">{{ summary.public_message|default('Please reduce non-essential water use while Harbor Point remains under conservation measures.', true) }}</p>
+          <div class="status-reasons" aria-label="Why this status is active">
+            {% set reasons = summary.reasons|default([], true) %}
+            {% if reasons %}
+              {% for reason in reasons[:3] %}<span><i aria-hidden="true"></i>{{ reason }}</span>{% endfor %}
+            {% else %}
+              <span><i aria-hidden="true"></i>Supply below 50%</span>
+              <span><i aria-hidden="true"></i>Very low recent rainfall</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="citizen-status-card__supply">
+          <div class="supply-ring supply-ring--large" style="--ring-value: {{ supply_pct }}" role="img" aria-label="{{ supply_pct|round|int }} percent community water supply remaining">
+            <span><strong>{{ supply_pct|round|int }}%</strong><small>remaining</small></span>
+          </div>
+          <p>{{ summary.current_display|default('1.84M', true) }} of {{ summary.capacity_display|default('4M gallons', true) }}</p>
+        </div>
+      </section>
+
+      <div class="citizen-grid">
+        <section class="panel weather-panel" aria-labelledby="weather-title">
+          <div class="panel__header">
+            <div><p class="eyebrow">Weather / drought status</p><h2 id="weather-title">{{ weather_info.headline|default('Elevated drought risk', true) }}</h2></div>
+            <span class="data-mode data-mode--{{ weather_info.mode|default('demo', true)|lower }}"><i aria-hidden="true"></i>{{ 'Live weather' if weather_info.mode|default('demo', true)|lower == 'live' else 'Demo weather data' }}</span>
+          </div>
+          <div class="weather-reading-grid">
+            <div><span>Temperature</span><strong>{{ weather_info.temperature_display|default('94°F', true) }}</strong></div>
+            <div><span>Rainfall</span><strong>{{ weather_info.rainfall_label|default('Very low', true) }}</strong></div>
+            <div><span>Risk</span><strong>{{ weather_info.risk_level|default('Elevated', true)|title }}</strong></div>
+          </div>
+          <p class="panel__note">{{ weather_info.description|default('Hot, dry conditions may increase demand and slow near-term supply recovery.', true) }}</p>
+          <p class="updated-note">Updated {{ weather_info.updated_display|default('recently', true) }} · This is a risk indicator, not a forecast guarantee.</p>
+        </section>
+
+        <section class="panel guidance-panel" aria-labelledby="guidance-title">
+          <div class="panel__header"><div><p class="eyebrow">Conservation guidance</p><h2 id="guidance-title">Small changes protect shared supply.</h2></div></div>
+          {% set guidance_items = guidance|default([], true) %}
+          <ul class="guidance-list">
+            {% if guidance_items %}
+              {% for item in guidance_items[:3] %}<li><span aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>{{ item.message|default(item) }}</li>{% endfor %}
+            {% else %}
+              <li><span aria-hidden="true">01</span>Pause non-essential outdoor watering.</li>
+              <li><span aria-hidden="true">02</span>Run only full laundry and dishwasher loads.</li>
+              <li><span aria-hidden="true">03</span>Report visible leaks to local services.</li>
+            {% endif %}
+          </ul>
+        </section>
+      </div>
+
+      {% if alert_items %}
+      <section class="section-block" aria-labelledby="citizen-alerts-title">
+        <div class="section-block__header"><div><p class="eyebrow">Active notices</p><h2 id="citizen-alerts-title">Community alerts</h2></div></div>
+        <div class="alert-grid alert-grid--two">{% for alert in alert_items[:2] %}{{ alert_card(alert, compact=true) }}{% endfor %}</div>
+      </section>
+      {% endif %}
+
+      <section class="section-block" aria-labelledby="my-requests-title">
+        <div class="section-block__header">
+          <div><p class="eyebrow">Your activity</p><h2 id="my-requests-title">My requests</h2></div>
+          <a class="text-link" href="{{ url_for('citizen.requests') }}">View all <span aria-hidden="true">→</span></a>
+        </div>
+        {% if request_items %}
+          <div class="request-list">
+            {% for item in request_items[:4] %}
+              {% set rid = item.display_id|default('HW-' ~ '%04d'|format(item.id|default(0))) %}
+              <a class="request-list__item" href="{{ url_for('citizen.request_detail', request_id=item.id) }}">
+                <span class="request-list__date"><small>{{ item.created_month|default('Aug', true) }}</small><strong>{{ item.created_day|default(item.created_at.day|default('30'), true) }}</strong></span>
+                <span class="request-list__main"><small>{{ rid }}</small><strong>{{ item.amount_display|default(item.amount_requested|default('—')) }}{% if 'gal' not in item.amount_display|default('')|string|lower %} gallons{% endif %}</strong><em>{{ item.reason|default('Water request', true) }}</em></span>
+                <span class="request-list__priority">{{ priority_badge(item.priority_score|default(0), item.priority_band|default('')) }}</span>
+                <span>{{ request_status_badge(item.status|default('Pending')) }}</span>
+                <span class="request-list__arrow" aria-hidden="true">→</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          {{ empty_state('No requests yet', 'If your household needs additional water, you can send a request to local officials.', url_for('citizen.create_request'), 'Start a request') }}
+        {% endif %}
+      </section>
+    </main>
+  </div>
+</div>
+{% endblock %}

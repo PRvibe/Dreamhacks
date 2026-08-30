@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import app_sidebar, mobile_app_header, status_badge, metric_card, water_source_card, priority_badge, request_status_badge, alert_card, empty_state with context %}
+
+{% block title %}Operations center — HappyWater{% endblock %}
+{% block body_class %}app-page official-app{% endblock %}
+
+{% block content %}
+{% set summary = water_summary|default(water|default(snapshot|default({}, true), true), true) %}
+{% set city_info = city|default({}, true) %}
+{% set metric_info = metrics|default({}, true) %}
+{% set weather_info = weather|default({}, true) %}
+{% set source_items = sources|default([], true) %}
+{% set request_items = requests|default([], true) %}
+{% set alert_items = alerts|default([], true) %}
+{% set supply_pct = summary.percent if summary.percent is defined and summary.percent is not none else 46 %}
+{% set community_status = summary.status|default(city_info.conservation_status|default('Conservation', true), true) %}
+
+<div class="app-layout">
+  {{ app_sidebar('official', 'dashboard') }}
+  <div class="app-main">
+    {{ mobile_app_header('official') }}
+    <main class="app-content" id="main-content">
+      <header class="operations-header">
+        <div>
+          <p class="eyebrow">{{ city_info.name|default('Harbor Point', true) }} · {{ city_info.region|default('Coastal district', true) }}</p>
+          <h1>Coastal Water Operations Center</h1>
+        </div>
+        <div class="operations-header__meta">
+          <span class="data-mode data-mode--{{ weather_info.mode|default('demo', true)|lower }}"><i aria-hidden="true"></i>{{ 'Live weather' if weather_info.mode|default('demo', true)|lower == 'live' else 'Demo weather data' }}</span>
+          <p>Updated <time datetime="{{ summary.updated_at.isoformat() if summary.updated_at is defined and summary.updated_at and summary.updated_at.isoformat is defined else '' }}">{{ summary.updated_display|default('moments ago', true) }}</time></p>
+        </div>
+      </header>
+
+      <section class="operations-status status-theme--{{ community_status|lower }}" aria-labelledby="operations-status-title">
+        <div class="operations-status__signal" aria-hidden="true"><span></span></div>
+        <div class="operations-status__copy">
+          <div>{{ status_badge(community_status) }}<span class="operations-status__transition">Community response level</span></div>
+          <h2 id="operations-status-title">{{ city_info.name|default('Harbor Point', true) }} is in {{ community_status|title }}.</h2>
+          <p>{{ summary.status_message|default('Supply is below the conservation threshold while hot, dry conditions continue.', true) }}</p>
+        </div>
+        <div class="operations-status__reasons">
+          {% set reasons = summary.reasons|default([], true) %}
+          {% if reasons %}
+            {% for reason in reasons[:3] %}<span><i aria-hidden="true"></i>{{ reason }}</span>{% endfor %}
+          {% else %}
+            <span><i aria-hidden="true"></i>Overall supply below 50%</span>
+            <span><i aria-hidden="true"></i>Elevated drought indicator</span>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="metric-grid" aria-label="Key water metrics">
+        {{ metric_card('Total water available', supply_pct|round|int ~ '%', summary.current_display|default('1.84M / 4M gallons', true), 'ocean', summary.change_display|default('Down 4.8% this week', true)) }}
+        {{ metric_card('Daily consumption', metric_info.daily_consumption_display|default('132,400 gal/day', true), metric_info.consumption_note|default('7-day rolling average', true), 'aqua', metric_info.consumption_change|default('Up 6.2% vs last week', true)) }}
+        {{ metric_card('Estimated days remaining', summary.days_remaining|default(metric_info.days_remaining|default('13.9', true), true), 'At current daily demand', 'amber', summary.days_note|default('Conservation measures active', true)) }}
+        {{ metric_card('Pending requests', metric_info.pending_requests|default(request_items|selectattr('status', 'equalto', 'Pending')|list|length, true), metric_info.pending_volume_display|default('Needs official review', true), 'coral', metric_info.critical_requests_display|default('Priority-sorted queue', true)) }}
+      </section>
+
+      <div class="operations-grid">
+        <section class="panel sources-panel" aria-labelledby="sources-title">
+          <div class="panel__header">
+            <div><p class="eyebrow">Supply network</p><h2 id="sources-title">Water sources</h2></div>
+            <a class="text-link" href="{{ url_for('official.water') }}">View details <span aria-hidden="true">→</span></a>
+          </div>
+          {% if source_items %}
+            <div class="source-grid">{% for source in source_items[:4] %}{{ water_source_card(source) }}{% endfor %}</div>
+          {% else %}
+            {{ empty_state('No water sources found', 'Add source data to begin monitoring community supply.') }}
+          {% endif %}
+        </section>
+
+        <aside class="operations-rail">
+          <section class="panel risk-card" aria-labelledby="risk-title">
+            <div class="risk-card__topline">
+              <p class="eyebrow">Environmental context</p>
+              <span class="risk-level risk-level--{{ weather_info.risk_level|default('elevated', true)|lower }}">{{ weather_info.risk_level|default('Elevated', true) }}</span>
+            </div>
+            <h2 id="risk-title">{{ weather_info.headline|default('Potential drought conditions', true) }}</h2>
+            <div class="risk-card__readings">
+              <div><span>Temperature</span><strong>{{ weather_info.temperature_display|default('94°F', true) }}</strong></div>
+              <div><span>Rainfall</span><strong>{{ weather_info.rainfall_label|default('Very low', true) }}</strong></div>
+            </div>
+            <p>{{ weather_info.description|default('High temperature and limited rainfall indicate increased short-term demand pressure.', true) }}</p>
+            <div class="risk-card__source"><span class="data-mode data-mode--{{ weather_info.mode|default('demo', true)|lower }}"><i aria-hidden="true"></i>{{ 'OpenWeather live data' if weather_info.mode|default('demo', true)|lower == 'live' else 'Simulated fallback data' }}</span><small>{{ weather_info.updated_display|default('Updated recently', true) }}</small></div>
+          </section>
+
+          <section class="panel mini-trend" aria-labelledby="trend-title">
+            <div class="panel__header"><div><p class="eyebrow">Seven-day view</p><h2 id="trend-title">Supply trend</h2></div><strong class="trend trend--down">−4.8%</strong></div>
+            {% set history = supply_history|default(summary.history|default([], true), true) %}
+            {% if not history %}{% set history = [61, 59, 57, 54, 51, 49, supply_pct] %}{% endif %}
+            {% set weekday_labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] %}
+            <div class="bar-chart" role="img" aria-label="Community water supply declined to {{ supply_pct|round|int }} percent over seven days">
+              {% for point in history[-7:] %}
+                {% set val = point.value|default(point.level|default(point, true), true)|float %}
+                <span style="--bar-value: {{ val }}%"><i></i><small>{{ point.label|default(weekday_labels[loop.index0], true) }}</small></span>
+              {% endfor %}
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <section class="panel table-panel request-queue" aria-labelledby="queue-title">
+        <div class="panel__header">
+          <div><p class="eyebrow">Decision queue</p><h2 id="queue-title">Resident and facility requests</h2></div>
+          <a class="text-link" href="{{ url_for('official.requests') }}">Open full queue <span aria-hidden="true">→</span></a>
+        </div>
+        {% if request_items %}
+          <div class="responsive-table">
+            <table>
+              <caption class="sr-only">Pending water request priority queue</caption>
+              <thead><tr><th scope="col">Resident / facility</th><th scope="col">Request</th><th scope="col">Urgency</th><th scope="col">Priority</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+              <tbody>
+                {% for item in request_items[:7] %}
+                {% set request_user = item.user|default({}, true) %}
+                <tr class="{{ 'is-new' if item.is_new|default(false) else '' }}">
+                  <td data-label="Resident / facility"><span class="person-cell"><span class="person-cell__avatar" aria-hidden="true">{{ (request_user.name|default(item.resident_name|default('R', true), true))[0]|upper }}</span><span><strong>{{ request_user.name|default(item.resident_name|default('Resident', true), true) }}</strong><small>{% if item.is_essential|default(false) %}<span class="essential-chip">Essential facility</span>{% else %}Resident · {{ item.display_id|default('HW-' ~ '%04d'|format(item.id|default(0))) }}{% endif %}</small></span>{% if item.is_new|default(false) %}<em class="new-chip">New</em>{% endif %}</span></td>
+                  <td data-label="Request"><strong>{{ item.amount_display|default(item.amount_requested|default('—')) }}</strong>{% if 'gal' not in item.amount_display|default('')|string|lower %} gal{% endif %}<small>{{ item.reason|default('Water request', true)|truncate(42) }}</small></td>
+                  <td data-label="Urgency"><span class="urgency-text urgency-text--{{ item.urgency|default('medium', true)|lower }}"><i aria-hidden="true"></i>{{ item.urgency|default('Medium', true) }}</span></td>
+                  <td data-label="Priority">{{ priority_badge(item.priority_score|default(0), item.priority_band|default('')) }}</td>
+                  <td data-label="Submitted">{{ item.created_display|default(item.created_at|default('Recently')) }}</td>
+                  <td data-label="Status">{{ request_status_badge(item.status|default('Pending')) }}</td>
+                  <td class="table-action"><a class="button button--table" href="{{ url_for('official.request_detail', request_id=item.id) }}">Review</a></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          {{ empty_state('The queue is clear', 'New resident requests will appear here as soon as they are submitted.') }}
+        {% endif %}
+      </section>
+
+      <section class="section-block" aria-labelledby="active-alerts-title">
+        <div class="section-block__header">
+          <div><p class="eyebrow">Public communication</p><h2 id="active-alerts-title">Active alerts</h2></div>
+          <a class="button button--secondary button--small" href="{{ url_for('official.alerts') }}">Manage alerts</a>
+        </div>
+        {% if alert_items %}<div class="alert-grid">{% for alert in alert_items[:3] %}{{ alert_card(alert, compact=true) }}{% endfor %}</div>{% else %}{{ empty_state('No active alerts', 'Create an alert when residents need a timely community update.', url_for('official.alerts'), 'Create alert') }}{% endif %}
+      </section>
+    </main>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% from 'components/macros.html' import app_sidebar, mobile_app_header, csrf_field with context %}
+
+{% block title %}Request water — HappyWater{% endblock %}
+{% block body_class %}app-page citizen-app{% endblock %}
+
+{% block content %}
+<div class="app-layout">
+  {{ app_sidebar('citizen', 'new-request') }}
+  <div class="app-main">
+    {{ mobile_app_header('citizen') }}
+    <main class="app-content app-content--narrow" id="main-content">
+      <header class="page-header">
+        <div>
+          <a class="back-link" href="{{ url_for('citizen.dashboard') }}"><span aria-hidden="true">←</span> Dashboard</a>
+          <p class="eyebrow">Resident support</p>
+          <h1>Request additional water</h1>
+          <p>Tell local officials what you need and why. HappyWater will provide a transparent priority recommendation for review.</p>
+        </div>
+      </header>
+
+      {% if errors is defined and errors %}
+        <div class="form-errors" role="alert" tabindex="-1" data-error-summary>
+          <strong>Your request needs a little more information.</strong>
+          <ul>{% for field, message in errors.items() %}<li><a href="#{{ field }}">{{ message[0] if message is sequence and message is not string else message }}</a></li>{% endfor %}</ul>
+        </div>
+      {% endif %}
+
+      <div class="form-layout">
+        <form class="panel request-form" method="post" action="{{ url_for('citizen.create_request') }}" novalidate data-submit-once>
+          {{ csrf_field() }}
+          <div class="form-section">
+            <div class="form-section__number" aria-hidden="true">01</div>
+            <div class="form-section__content">
+              <h2>How much water do you need?</h2>
+              <p>Enter the additional amount your household or facility needs.</p>
+              <div class="field-group{{ ' has-error' if errors is defined and errors.get('amount_requested') else '' }}">
+                <label for="amount_requested">Amount requested</label>
+                <div class="input-with-unit">
+                  <input id="amount_requested" name="amount_requested" type="number" min="1" max="100000" step="1" inputmode="numeric" value="{{ request.form.get('amount_requested', '') }}" placeholder="250" required aria-describedby="amount-help{{ ' amount-error' if errors is defined and errors.get('amount_requested') else '' }}">
+                  <span>gallons</span>
+                </div>
+                <p class="field-help" id="amount-help">Use your best estimate. Officials may approve a different amount.</p>
+                {% if errors is defined and errors.get('amount_requested') %}<p class="field-error" id="amount-error">{{ errors.get('amount_requested')[0] if errors.get('amount_requested') is sequence and errors.get('amount_requested') is not string else errors.get('amount_requested') }}</p>{% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section__number" aria-hidden="true">02</div>
+            <div class="form-section__content">
+              <h2>What is the water for?</h2>
+              <p>This context helps officials understand the community need.</p>
+              <div class="field-group{{ ' has-error' if errors is defined and errors.get('reason') else '' }}">
+                <label for="reason">Primary reason</label>
+                <select id="reason" name="reason" required{% if errors is defined and errors.get('reason') %} aria-invalid="true" aria-describedby="reason-error"{% endif %}>
+                  <option value="">Select a reason</option>
+                  {% for value, label in [('Household shortage', 'Household shortage'), ('Medical need', 'Medical need'), ('Agriculture', 'Agriculture'), ('Business operation', 'Business operation'), ('Emergency', 'Emergency'), ('Other', 'Other')] %}
+                    <option value="{{ value }}"{{ ' selected' if request.form.get('reason') == value else '' }}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                {% if errors is defined and errors.get('reason') %}<p class="field-error" id="reason-error">{{ errors.get('reason')[0] if errors.get('reason') is sequence and errors.get('reason') is not string else errors.get('reason') }}</p>{% endif %}
+              </div>
+              <div class="field-group{{ ' has-error' if errors is defined and errors.get('reason_details') else '' }}">
+                <label for="reason_details">Explain your need</label>
+                <textarea id="reason_details" name="reason_details" rows="5" maxlength="800" placeholder="Include who the water supports, how soon it is needed, and any important circumstances." required aria-describedby="details-help{{ ' details-error' if errors is defined and errors.get('reason_details') else '' }}">{{ request.form.get('reason_details', '') }}</textarea>
+                <div class="field-help-row"><p class="field-help" id="details-help">Do not include sensitive medical details.</p><span data-char-count data-for="reason_details">0 / 800</span></div>
+                {% if errors is defined and errors.get('reason_details') %}<p class="field-error" id="details-error">{{ errors.get('reason_details')[0] if errors.get('reason_details') is sequence and errors.get('reason_details') is not string else errors.get('reason_details') }}</p>{% endif %}
+              </div>
+            </div>
+          </div>
+
+          <fieldset class="form-section form-section--fieldset">
+            <legend class="sr-only">Request urgency</legend>
+            <div class="form-section__number" aria-hidden="true">03</div>
+            <div class="form-section__content">
+              <h2>How urgent is this request?</h2>
+              <p>Choose the option that most accurately describes the need.</p>
+              <div class="urgency-options">
+                {% for value, description in [('Low', 'Can wait several days'), ('Medium', 'Needed within a few days'), ('High', 'Needed within 24 hours'), ('Critical', 'Immediate health or safety need')] %}
+                  <label class="urgency-option urgency-option--{{ value|lower }}">
+                    <input type="radio" name="urgency" value="{{ value }}"{{ ' checked' if request.form.get('urgency', 'Medium') == value else '' }} required>
+                    <span class="urgency-option__control" aria-hidden="true"></span>
+                    <span><strong>{{ value }}</strong><small>{{ description }}</small></span>
+                  </label>
+                {% endfor %}
+              </div>
+              {% if errors is defined and errors.get('urgency') %}<p class="field-error">{{ errors.get('urgency')[0] if errors.get('urgency') is sequence and errors.get('urgency') is not string else errors.get('urgency') }}</p>{% endif %}
+            </div>
+          </fieldset>
+
+          <div class="request-form__footer">
+            <p><strong>Before you submit</strong>Your priority score is an explainable recommendation. An authorized official makes the final decision.</p>
+            <button class="button button--primary" type="submit" data-submit-label="Submitting request…">Submit water request <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+
+        <aside class="request-aside" aria-labelledby="what-next-title">
+          <div class="panel panel--dark">
+            <p class="eyebrow">What happens next</p>
+            <h2 id="what-next-title">A clear review process.</h2>
+            <ol class="process-list">
+              <li><span>1</span><div><strong>Priority is estimated</strong><p>Your urgency, need, amount, and local conditions are considered.</p></div></li>
+              <li><span>2</span><div><strong>An official reviews it</strong><p>The recommendation supports, but never replaces, human judgment.</p></div></li>
+              <li><span>3</span><div><strong>You receive an update</strong><p>The decision and any approved amount appear on your dashboard.</p></div></li>
+            </ol>
+          </div>
+          <div class="privacy-note"><span aria-hidden="true">i</span><p><strong>Your privacy matters.</strong>Other residents cannot see your request or personal information.</p></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
